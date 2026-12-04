@@ -31,7 +31,7 @@ export async function checkMyPocketSkill () {
       const listings = data.results.listings;
       
       const filteredListings = listings.filter((listing: any) => {
-         const keyWords = ["social media", "content", "digital", "instagram", "tiktok", "facebook", "website", "app", "web", "design", "logo", "social"];
+         const keyWords = ["social media", "content", "digital", "instagram", "tiktok", "facebook", "website", "app", "web", "design", "logo", "social", "graphic", "thumbnails", "editing"];
          let exists = false;
          for (const keyword of keyWords) {
             if (listing.description.toLowerCase().includes(keyword)) {
