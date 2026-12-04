@@ -80,6 +80,7 @@ export async function checkMyPocketSkill () {
       } else {
          return {
             success: true,
+            listingsFound: [],
             found: 0
          };
       }
