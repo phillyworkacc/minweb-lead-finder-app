@@ -29,7 +29,6 @@ export async function checkMyPocketSkill () {
    
       const data = await response.json();
       const listings = data.results.listings;
-      console.log(`Total Listings Found: ${listings.length}`);
       
       const filteredListings = listings.filter((listing: any) => {
          const keyWords = ["social media", "content", "digital", "instagram", "tiktok", "facebook", "website", "app", "web", "design", "logo", "social"];
@@ -61,6 +60,8 @@ export async function checkMyPocketSkill () {
       }
 
       const finalListings = finalFilteredListings.filter((l: any) => listingsToAdd.includes(l.listingId));
+      
+      console.log(`New Listings Found: ${finalListings.length}`);
 
       if (finalListings.length > 0) {
          await sendNotificationToAll(
@@ -154,18 +155,22 @@ export async function sendMyPocketSkillApplication(listingId: number, listingAut
          throw new Error(`MyPocketSkill request failed (${response.status}): ${details}`);
       }
 
-      console.log(await response.json());
       const chatData = await response.json();
-
-      await sendNotificationToAll(
-         `MPS Outreach`,
-         `Sent outreach message to ${listingAuthor}`,
-         '/mps'
-      )
+      console.log("Chat Inbox Id", chatData.chatGroup);
 
       await db.update(mpsListingsTable)
          .set({ sentOutreach: true, chatGroup: `${chatData.chatGroup}` })
          .where(eq(mpsListingsTable.listingId, listingId));
+
+      try {
+         await sendNotificationToAll(
+            `MPS Outreach`,
+            `Sent outreach message to ${listingAuthor}`,
+            '/mps'
+         )
+      } catch (err) {
+         console.error(err);
+      }
    
       return true;
    } catch (err) {

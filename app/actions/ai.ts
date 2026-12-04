@@ -39,8 +39,8 @@ export async function generateUsingAi ({ prompt, responseFormat }: GenerateUsing
       });
 
       const response = await openRouterResponse.json();
-      console.log(response)
       const result = response.choices[0].message.content;
+      console.log("Outreach Message Result: ", result)
 
       if (!result) return {
          success: false,
