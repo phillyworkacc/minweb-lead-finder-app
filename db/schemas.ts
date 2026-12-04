@@ -95,5 +95,7 @@ export const mpsListingsTable = pgTable("mps_listings", {
    listingId: integer("listing_id").primaryKey(),
    name: text("name"),
    description: text("description"),
+   sentOutreach: boolean("sent_outreach").default(false),
+   chatGroup: text("chat_group"),
    createdAt: text("created_at")
 });

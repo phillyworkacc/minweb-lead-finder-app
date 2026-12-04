@@ -65,6 +65,7 @@ export default function MPSLeads ({ listings }: MPSLeadsProps) {
                   <div className="box full">
                      <div className="text-xs full bold-600 mb-05">{listing.name}</div>
                      <div className="text-xxxs full grey-5 pd-05">{leadCardItemEllipsis(listing.description!)}</div>
+                     <div className="text-xxxs full grey-5 pd-05">{listing.sentOutreach ? "Sent Outreach" : "Not Sent"}</div>
                      <div className="text-t full grey-5 pd-05">{formatMilliseconds(new Date(listing.createdAt).getTime(), false, true)}</div>
                   </div>
                </Card>

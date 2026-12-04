@@ -174,5 +174,7 @@ type MPSListing = {
    listingId: number;
    name: string;
    description: string;
+   chatGroup: string;
+   sentOutreach: boolean;
    createdAt: string;
 }

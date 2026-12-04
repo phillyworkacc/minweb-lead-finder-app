@@ -4,8 +4,11 @@ import { sendNotificationToAll } from "./notifications";
 import { pluralSuffixer } from "@/lib/str";
 import { db } from "@/db";
 import { mpsListingsTable } from "@/db/schemas";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { generateUsingAi } from "./ai";
+import { ResponseFormats } from "@/prompts/responseFormats";
+import { buildOutreachPrompt } from "@/prompts/prompt";
 
 export async function checkMyPocketSkill () {
    try {
@@ -29,7 +32,7 @@ export async function checkMyPocketSkill () {
       console.log(`Total Listings Found: ${listings.length}`);
       
       const filteredListings = listings.filter((listing: any) => {
-         const keyWords = ["social media", "instagram", "tiktok", "facebook", "website", "app", "web", "design", "logo", "social"];
+         const keyWords = ["social media", "content", "digital", "instagram", "tiktok", "facebook", "website", "app", "web", "design", "logo", "social"];
          let exists = false;
          for (const keyword of keyWords) {
             if (listing.description.toLowerCase().includes(keyword)) {
@@ -71,6 +74,7 @@ export async function checkMyPocketSkill () {
 
          return {
             success: (inserted.rowCount > 0),
+            listingsFound: finalListings,
             found: listingsToAdd.length
          };
       } else {
@@ -85,5 +89,86 @@ export async function checkMyPocketSkill () {
          success: false,
          found: null
       };
+   }
+}
+
+export async function generateAiOutreachMessage (listingAuthor: string, listingDescription: string) {
+   try {
+      const data = await generateUsingAi({
+         prompt: buildOutreachPrompt(listingAuthor, listingDescription),
+         responseFormat: ResponseFormats.mpsOutreachMessages,
+      })
+      if (data.success == false) {
+         return {
+            success: false,
+            error: data.error,
+            data: undefined
+         }
+      }
+
+      return {
+         success: data.success,
+         error: undefined,
+         data: data.data
+      }
+   } catch (err) {
+      console.error(err);
+      return {
+         success: false,
+         error: "An unexpected error occurred",
+         data: undefined
+      }
+   }
+}
+
+export async function sendMyPocketSkillApplication(listingId: number, listingAuthor: string, message: string) {
+   try {
+      if (!message.trim()) throw new Error("Enter a message before sending a listing request.");
+   
+      const origin = "https://www.mypocketskill.com";
+      const cookie = mpsCookies();
+      const csrfToken = cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1];
+
+      const cookieNames = cookie
+         .split(";")
+         .map(part => part.trim().split("=")[0])
+         .filter(Boolean);
+   
+      if (!csrfToken) throw new Error("Missing csrftoken in the MyPocketSkill cookies.");
+   
+      const response = await fetch(`${origin}/api/tasks/request-task/`, {
+         method: "POST",
+         headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Cookie: cookie,
+            "X-CSRFToken": csrfToken,
+            Origin: origin,
+         },
+         body: JSON.stringify({ message, listingId }),
+      });
+   
+      if (!response.ok) {
+         const details = await response.text();
+         throw new Error(`MyPocketSkill request failed (${response.status}): ${details}`);
+      }
+
+      console.log(await response.json());
+      const chatData = await response.json();
+
+      await sendNotificationToAll(
+         `MPS Outreach`,
+         `Sent outreach message to ${listingAuthor}`,
+         '/mps'
+      )
+
+      await db.update(mpsListingsTable)
+         .set({ sentOutreach: true, chatGroup: `${chatData.chatGroup}` })
+         .where(eq(mpsListingsTable.listingId, listingId));
+   
+      return true;
+   } catch (err) {
+      console.error(err);
+      return false;
    }
 }
