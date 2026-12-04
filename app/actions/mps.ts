@@ -64,12 +64,12 @@ export async function checkMyPocketSkill () {
       console.log(`New Listings Found: ${finalListings.length}`);
 
       if (finalListings.length > 0) {
+         const inserted = await db.insert(mpsListingsTable).values(finalListings);
          await sendNotificationToAll(
             `MPS Clients`,
             `Found ${listingsToAdd.length} new ${pluralSuffixer('lead',listingsToAdd.length,'s')} on MPS`,
             '/mps'
          );
-         const inserted = await db.insert(mpsListingsTable).values(finalListings);
 
          revalidatePath("/mps")
 
@@ -156,10 +156,11 @@ export async function sendMyPocketSkillApplication(listingId: number, listingAut
       }
 
       const chatData = await response.json();
-      console.log("Chat Inbox Id", chatData.chatGroup);
+      const chatGroup = `${chatData.chatGroup}`;
+      console.log("Chat Inbox Id", chatGroup);
 
       await db.update(mpsListingsTable)
-         .set({ sentOutreach: true, chatGroup: `${chatData.chatGroup}` })
+         .set({ sentOutreach: true, chatGroup })
          .where(eq(mpsListingsTable.listingId, listingId));
 
       try {

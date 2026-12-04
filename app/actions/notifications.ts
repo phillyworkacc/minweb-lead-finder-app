@@ -13,10 +13,15 @@ export async function sendNotificationToAll (title: string, body: string, url: s
          try {
             await webpush.sendNotification(
                userSubscription.subscription as any,
-               JSON.stringify({ title, body, url })
+               JSON.stringify({ title, body: body, url })
             );
          } catch (err) {
             await db.delete(pushNotificationsTable).where(eq(pushNotificationsTable.id, userSubscription.id))
+            console.error("[Push] Delivery failed", {
+               title, body, url,
+               userSubscription,
+               message: err instanceof Error ? err.message : String(err),
+            });
          }
       }
    } catch (err) {
