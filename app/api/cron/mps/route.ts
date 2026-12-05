@@ -15,13 +15,13 @@ export async function POST(req: NextRequest) {
 
       const listingsFound = result.listingsFound;
       
-      for (const listing of listingsFound) {
-         const res = await generateAiOutreachMessage(listing.name, listing.description);
-         if (res.success) {
-            await sendMyPocketSkillApplication(listing.listingId, listing.name, res.data.message);
-            await wait(5);
-         }
-      }
+      // for (const listing of listingsFound) {
+      //    const res = await generateAiOutreachMessage(listing.name, listing.description);
+      //    if (res.success) {
+      //       await sendMyPocketSkillApplication(listing.listingId, listing.name, res.data.message);
+      //       await wait(5);
+      //    }
+      // }
 
       return Response.json({ success: result.success }, { status: 200 });
    } catch (err) {
