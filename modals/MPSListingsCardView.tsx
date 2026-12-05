@@ -1,12 +1,11 @@
 "use client"
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatMilliseconds } from "@/utils/date";
-import { ArrowUpRightFromSquare, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
-import { copyToClipboard } from "@/lib/str";
-import { createMPSAiMessage } from "@/app/actions/extras";
-import { toast } from "sonner";
+import { generateAiOutreachMessage, sendMyPocketSkillApplication } from "@/app/actions/mps";
+import { ArrowUpRightFromSquare, ChevronLeft, ChevronRight, MessageCircle, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import Spacing from "@/components/Spacing/Spacing";
+import AwaitButton from "@/components/AwaitButton/AwaitButton";
 
 type MPSListingsCardViewProps = {
    listings: MPSListing[];
@@ -16,34 +15,30 @@ type MPSListingsCardViewProps = {
 export default function MPSListingsCardView ({ listings, currentListingIndex }: MPSListingsCardViewProps) {
    const [allMPSListings, setAllMPSListings] = useState<MPSListing[]>(listings);
    const [viewingIndex, setViewingIndex] = useState<number>(currentListingIndex);
-   const [extraMessage, setExtraMessage] = useState("");
-   const [aiResult, setAiResult] = useState<any>(null);
+   const [sentOutreach, setSentOutreach] = useState(allMPSListings[viewingIndex].sentOutreach);
 
    function gotoPreviousLead () {
       if (viewingIndex === 0) return;
       setViewingIndex(i => i-1);
-      setAiResult(null);
    }
    
    function gotoNextLead () {
       if (viewingIndex === (allMPSListings.length-1)) return;
       setViewingIndex(i => i+1);
-      setAiResult(null);
-   }
-   
-   async function handleCreateAiMessage (callback: Function) {
-      const { name, description } = allMPSListings[viewingIndex];
-      const res = await createMPSAiMessage(name, description);
-      if (res) {
-         setAiResult(res);
-      } else {
-         toast.error("Failed to create Ai message")
-      }
-      callback();
    }
 
-   function handleCopyMessage () {
-      if (aiResult !== null) copyToClipboard(aiResult);
+   useEffect(() => {
+      setSentOutreach(prev => allMPSListings[viewingIndex].sentOutreach);
+   }, [viewingIndex])
+   
+   async function handleSendOutreachMessage (callback: Function) {
+      const { name, description, listingId } = allMPSListings[viewingIndex];
+      const res = await generateAiOutreachMessage(name, description);
+      if (res.success) {
+         const sent = await sendMyPocketSkillApplication(listingId, name, res.data.message);
+         setSentOutreach(sent);
+      }
+      callback();
    }
 
    return (
@@ -77,16 +72,27 @@ export default function MPSListingsCardView ({ listings, currentListingIndex }: 
          </div>
 
          <Spacing size={2} />
-         {allMPSListings[viewingIndex].sentOutreach && (<>
+         {sentOutreach ? (<>
             <div className="box full dfb column gap-10">
                <div className="text-m bold-700 full">View Message in Inbox</div>
                <div className="text-xs grey-5 full mb-1">Click below to view message thread</div>
                <Link href={`https://www.mypocketskill.com/inbox/${allMPSListings[viewingIndex].chatGroup}`} target="_blank">
                   <button className="xs pd-15 pdx-2 border-radius-20"><MessageCircle size={17} /> Open Inbox</button>
                </Link>
-               <Spacing size={5} />
+            </div>
+         </>) : (<>
+            <div className="box full dfb column gap-10">
+               <div className="text-m bold-700 full">{allMPSListings[viewingIndex].name} didn't receive an outreach message</div>
+               <div className="text-xs grey-5 full mb-1">Click below to send {allMPSListings[viewingIndex].name} a message now before the lead becomes too cold</div>
+               <AwaitButton 
+                  className="xs pd-15 pdx-2 border-radius-20"
+                  onClick={handleSendOutreachMessage}
+               >
+                  <SendHorizontal size={17} /> Send Message
+               </AwaitButton>
             </div>
          </>)}
+         <Spacing size={5} />
       </div>
    )
 }
