@@ -57,7 +57,7 @@ export default function MPSListingsCardView ({ listings, currentListingIndex }: 
          </div>
          <div className="box full">
             <div className="text-xl full bold-700 pd-1 mt-1">{allMPSListings[viewingIndex].name}</div>
-            <div className="text-xs full grey-5 pd-05 line-height-17">{allMPSListings[viewingIndex].description}</div>
+            <div className="text-xs full grey-5 pd-05 line-height-17" style={{ whiteSpace: "pre-wrap" }}>{allMPSListings[viewingIndex].description}</div>
             <div className="text-xs full grey-5 pd-05">{formatMilliseconds(new Date(allMPSListings[viewingIndex].createdAt).getTime(), false, true)}</div>
          </div>
 
